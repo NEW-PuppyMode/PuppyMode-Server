@@ -274,16 +274,17 @@ class BlockTransactionIT {
     }
 
     @Test
-    void 차단_중에는_양쪽_모두_친구_요청이_없는_코드로_막히고_해제하면_다시_보낼_수_있다() {
+    void 차단_중에는_양쪽_모두_친구_요청이_막히고_해제하면_다시_보낼_수_있다() {
         friendCodeRepository.save(FriendCode.of(me, "1111"));
         friendCodeRepository.save(FriendCode.of(other, "2222"));
         friendshipRepository.save(Friendship.of(me, other));
 
         blockCommandService.block(me, other);
 
-        // 내가 차단했으므로 내가 상대 코드를 입력해도, 차단당한 상대가 내 코드를 입력해도 같은 응답이다.
-        assertEquals(FriendErrorStatus.FRIEND_CODE_NOT_FOUND,
+        // 차단한 내가 상대 코드를 입력하면 차단 해제를 안내하는 응답이다.
+        assertEquals(FriendErrorStatus.BLOCKED_BY_ME,
                 assertThrows(GeneralException.class, () -> friendCommandService.sendFriendRequest(me, "2222")).getCode());
+        // 차단당한 상대가 내 코드를 입력하면 차단 여부를 숨기고 없는 코드와 같은 응답이다.
         assertEquals(FriendErrorStatus.FRIEND_CODE_NOT_FOUND,
                 assertThrows(GeneralException.class, () -> friendCommandService.sendFriendRequest(other, "1111")).getCode());
 
