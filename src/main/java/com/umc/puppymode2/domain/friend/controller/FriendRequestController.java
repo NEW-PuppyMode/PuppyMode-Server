@@ -30,6 +30,8 @@ public class FriendRequestController {
     @Operation(summary = "친구 요청 보내기 API",
             description = "상대의 친구 코드(숫자 4~8자리)로 친구 요청을 보냅니다. 상대가 이미 나에게 요청한 상태라면 자동 수락되어 " +
                     "즉시 친구가 되며 autoAccepted=true, status=ACCEPTED로 응답합니다. " +
+                    "내가 차단한 사용자의 코드면 409(FRIEND4094)를 반환하고, 상대가 나를 차단한 경우는 " +
+                    "차단 여부를 노출하지 않도록 404(FRIEND4041)로 응답합니다. " +
                     "코드 입력 실패(없는 코드/내 코드)가 한도를 넘으면 429(FRIEND4291)를 반환합니다.")
     public ResponseEntity<ApiResponse<FriendRequestSendResponseDTO>> sendFriendRequest(
             @RequestBody @Valid FriendRequestSendRequestDTO requestDto) {
