@@ -22,6 +22,7 @@ public enum FriendErrorStatus implements BaseErrorCode {
     FRIEND_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "FRIEND4041", "존재하지 않는 코드예요"),
     ALREADY_FRIENDS(HttpStatus.CONFLICT, "FRIEND4091", "이미 친구예요"),
     REQUEST_ALREADY_SENT(HttpStatus.CONFLICT, "FRIEND4092", "이미 요청을 보냈어요"),
+    BLOCKED_BY_ME(HttpStatus.CONFLICT, "FRIEND4094", "차단한 사용자예요"),
     TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "FRIEND4291", "잠시 후 다시 시도해주세요"),
 
     // 친구 요청 수락/거절

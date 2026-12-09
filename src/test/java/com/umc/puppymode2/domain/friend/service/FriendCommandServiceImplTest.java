@@ -83,8 +83,33 @@ class FriendCommandServiceImplTest {
 
 
     @Test
-    void 차단_관계면_차단_여부를_숨기고_없는_코드와_동일하게_404이며_실패_횟수를_기록한다() {
+    void 내가_차단한_사용자면_409이고_실패_횟수는_기록하지_않는다() {
         givenTargetExists(OTHER, UserStatus.NORMAL);
+        when(userBlockRepository.existsByBlockerIdAndBlockedId(ME, OTHER)).thenReturn(true);
+
+        GeneralException e = assertThrows(GeneralException.class, () -> service.sendFriendRequest(ME, CODE));
+
+        assertEquals(FriendErrorStatus.BLOCKED_BY_ME, e.getCode());
+        verify(attemptLimiter, never()).recordFailure(any());
+        verify(friendRequestRepository, never()).saveAndFlush(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void 서로_차단한_상태면_내가_차단한_사용자로_응답한다() {
+        givenTargetExists(OTHER, UserStatus.NORMAL);
+        when(userBlockRepository.existsByBlockerIdAndBlockedId(ME, OTHER)).thenReturn(true);
+        lenient().when(userBlockRepository.existsBlockedBetween(ME, OTHER)).thenReturn(true);
+
+        GeneralException e = assertThrows(GeneralException.class, () -> service.sendFriendRequest(ME, CODE));
+
+        assertEquals(FriendErrorStatus.BLOCKED_BY_ME, e.getCode());
+    }
+
+    @Test
+    void 상대가_나를_차단했으면_차단_여부를_숨기고_없는_코드와_동일하게_404이며_실패_횟수를_기록한다() {
+        givenTargetExists(OTHER, UserStatus.NORMAL);
+        when(userBlockRepository.existsByBlockerIdAndBlockedId(ME, OTHER)).thenReturn(false);
         when(userBlockRepository.existsBlockedBetween(ME, OTHER)).thenReturn(true);
 
         GeneralException e = assertThrows(GeneralException.class, () -> service.sendFriendRequest(ME, CODE));

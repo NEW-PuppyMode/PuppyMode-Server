@@ -61,7 +61,13 @@ public class FriendCommandServiceImpl implements FriendCommandService {
             throw codeInputFailure(myUserId, FriendErrorStatus.CANNOT_ADD_SELF);
         }
 
-        // 어느 쪽이 차단했든 차단 관계면 차단 여부를 노출하지 않도록 "존재하지 않는 코드"로 응답한다.
+        // 내가 차단한 상대면 차단 해제를 안내할 수 있도록 별도 코드로 응답한다.
+        // 유효한 코드를 입력한 것이므로 코드 입력 실패 횟수에는 포함하지 않는다.
+        if (userBlockRepository.existsByBlockerIdAndBlockedId(myUserId, targetUserId)) {
+            throw new GeneralException(FriendErrorStatus.BLOCKED_BY_ME);
+        }
+
+        // 상대가 나를 차단했다면 차단 여부를 노출하지 않도록 "존재하지 않는 코드"로 응답한다.
         if (userBlockRepository.existsBlockedBetween(myUserId, targetUserId)) {
             throw codeInputFailure(myUserId, FriendErrorStatus.FRIEND_CODE_NOT_FOUND);
         }
