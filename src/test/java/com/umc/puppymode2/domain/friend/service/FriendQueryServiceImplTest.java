@@ -121,17 +121,22 @@ class FriendQueryServiceImplTest {
 
     @Test
     void 친구별_음주_상태와_응원_버튼_상태가_계산된다() {
-        when(friendshipRepository.findFriendIds(ME)).thenReturn(List.of(1L, 2L, 3L, 4L));
+        when(friendshipRepository.findFriendIds(ME)).thenReturn(List.of(1L, 2L, 3L, 4L, 5L, 6L));
         when(userRepository.findAllById(anyCollection())).thenReturn(List.of(
                 user(1L, "가", UserStatus.NORMAL),  // 오늘 음주
-                user(2L, "나", UserStatus.NORMAL),  // 어제 음주
+                user(2L, "나", UserStatus.NORMAL),  // 오늘 기록 없음, 어제 음주
                 user(3L, "다", UserStatus.NORMAL),  // 오늘 기록 있는데 마시지 않음
-                user(4L, "라", UserStatus.NORMAL))); // 기록 없음
+                user(4L, "라", UserStatus.NORMAL),  // 기록 없음
+                user(5L, "마", UserStatus.NORMAL),  // 오늘 기록 없음, 어제 기록 있는데 마시지 않음
+                user(6L, "바", UserStatus.NORMAL))); // 어제 음주 후 오늘 미음주 (대표 기록은 오늘)
         when(puppyRepository.findAllByUserUserIdIn(any())).thenReturn(List.of());
         when(friendDrinkRecordRepository.findRecords(anyCollection(), anyCollection())).thenReturn(List.of(
                 record(1L, today, true),
                 record(2L, yesterday, true),
-                record(3L, today, false)));
+                record(3L, today, false),
+                record(5L, yesterday, false),
+                record(6L, yesterday, true),
+                record(6L, today, false)));
 
         List<FriendListResponseDTO.Item> friends = service.getFriends(ME).getFriends();
 
@@ -148,6 +153,14 @@ class FriendQueryServiceImplTest {
 
         assertEquals(FriendDrinkStatus.NONE, friends.get(3).getDrinkStatus());
         assertEquals(FriendCheerState.DISABLED, friends.get(3).getCheer().getState());
+
+        assertEquals(FriendDrinkStatus.NOT_DRANK_YESTERDAY, friends.get(4).getDrinkStatus());
+        assertEquals(FriendCheerState.DISABLED, friends.get(4).getCheer().getState());
+
+        // 어제 마셨어도 오늘 미음주 기록이 대표 기록이므로 어제 기록에는 응원할 수 없다.
+        assertEquals(FriendDrinkStatus.NOT_DRANK, friends.get(5).getDrinkStatus());
+        assertEquals(FriendCheerState.DISABLED, friends.get(5).getCheer().getState());
+        assertNull(friends.get(5).getCheer().getTargetDate());
     }
 
     @Test
@@ -181,7 +194,7 @@ class FriendQueryServiceImplTest {
     }
 
     @Test
-    void 이틀_연속_음주에서_어제_응원을_보냈다면_오늘_건으로_넘어가며_ACTIVE가_유지된다() {
+    void 어제_기록에_응원한_뒤_친구가_오늘_마시면_오늘_기록_기준으로_다시_ACTIVE가_된다() {
         givenSingleFriend(1L);
         when(friendDrinkRecordRepository.findRecords(anyCollection(), anyCollection())).thenReturn(List.of(
                 record(1L, yesterday, true), record(1L, today, true)));

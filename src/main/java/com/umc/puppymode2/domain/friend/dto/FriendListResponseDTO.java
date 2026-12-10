@@ -41,7 +41,7 @@ public class FriendListResponseDTO {
     @Builder
     public static class Cheer {
         private FriendCheerState state;
-        // ACTIVE일 때만 응원 대상 날짜(어제가 남아 있으면 어제 우선), 그 외에는 null
+        // ACTIVE일 때만 응원 대상 날짜(대표 기록 날짜: 오늘 기록이 있으면 오늘, 없으면 어제), 그 외에는 null
         private LocalDate targetDate;
     }
 }
