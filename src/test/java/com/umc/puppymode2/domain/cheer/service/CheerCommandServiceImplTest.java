@@ -15,6 +15,7 @@ import com.umc.puppymode2.domain.friend.converter.FriendConverter;
 import com.umc.puppymode2.domain.friend.entity.Friendship;
 import com.umc.puppymode2.domain.friend.repository.FriendDrinkRecordProjection;
 import com.umc.puppymode2.domain.friend.repository.FriendDrinkRecordRepository;
+import com.umc.puppymode2.domain.friend.service.FriendStatusCalculator;
 import com.umc.puppymode2.domain.user.auth.enums.Provider;
 import com.umc.puppymode2.domain.user.entity.User;
 import com.umc.puppymode2.domain.user.entity.enums.UserStatus;
@@ -36,6 +37,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -53,6 +55,7 @@ class CheerCommandServiceImplTest {
     @Mock private FriendDrinkRecordRepository friendDrinkRecordRepository;
     @Mock private UserRepository userRepository;
     @Spy private CheerTimePolicy timePolicy = new CheerTimePolicy();
+    @Spy private FriendStatusCalculator friendStatusCalculator = new FriendStatusCalculator();
     @Spy private CheerConverter converter = new CheerConverter(new FriendConverter());
     @Mock private ApplicationEventPublisher eventPublisher;
 
@@ -65,6 +68,9 @@ class CheerCommandServiceImplTest {
 
     private final LocalDate today = LocalDate.now(TimeConstants.KST);
     private final LocalDate yesterday = today.minusDays(1);
+
+    // 친구의 어제/오늘 음주 기록. givenFriendDrank로 쌓으며, 조회 시점의 목록을 그대로 돌려준다.
+    private final List<FriendDrinkRecordProjection> friendRecords = new ArrayList<>();
 
     // ---------------------------------------------------------------- 성공
 
@@ -119,7 +125,7 @@ class CheerCommandServiceImplTest {
     }
 
     @Test
-    void 어제_음주한_건도_응원할_수_있다() {
+    void 오늘_기록이_없으면_어제_음주한_건을_응원할_수_있다() {
         givenFriendAndTemplate();
         givenFriendDrank(yesterday, true);
         givenSaveAssignsId(901L);
@@ -130,14 +136,14 @@ class CheerCommandServiceImplTest {
     }
 
     @Test
-    void 이틀_연속_음주면_어제_건을_보낸_뒤에도_오늘_건을_보낼_수_있다() {
+    void 어제_기록에_응원한_뒤_친구가_오늘_마시면_오늘_기록에_다시_응원할_수_있다() {
+        // 정책 예외 1: 하루 2회 전달이지만 대상 기록이 달라 허용한다. (기록 1건당 1회 원칙 유지)
         givenFriendAndTemplate();
         givenFriendDrank(yesterday, true);
-        givenFriendDrank(today, true);
         givenSaveAssignsId(900L);
 
-        // 날짜가 다르면 (보낸 사람, 받는 사람, 날짜) 유니크에 걸리지 않으므로 둘 다 성공해야 한다.
         service.sendCheer(ME, FRIEND, request(yesterday));
+        givenFriendDrank(today, true); // 친구가 오늘 음주 기록을 남김 → 대표 기록이 오늘로 바뀜
         service.sendCheer(ME, FRIEND, request(today));
 
         ArgumentCaptor<Cheer> captor = ArgumentCaptor.forClass(Cheer.class);
@@ -300,6 +306,42 @@ class CheerCommandServiceImplTest {
         assertDoesNotThrow(() -> service.sendCheer(ME, FRIEND, request(today)));
     }
 
+    @Test
+    void 오늘_음주_기록이_있으면_대표_기록이_오늘이므로_어제_날짜_응원은_400() {
+        givenFriendAndTemplate();
+        givenFriendDrank(yesterday, true);
+        givenFriendDrank(today, true);
+
+        GeneralException e = assertThrows(GeneralException.class, () -> service.sendCheer(ME, FRIEND, request(yesterday)));
+
+        assertEquals(CheerErrorStatus.INVALID_TARGET_DATE, e.getCode());
+        verify(cheerRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void 어제_마시고_오늘_미음주_기록을_남기면_어제_날짜_응원도_400() {
+        // 정책 예외 2: 대표 기록이 오늘(미음주)로 바뀌어 어제 기록에는 응원할 수 없다.
+        givenFriendAndTemplate();
+        givenFriendDrank(yesterday, true);
+        givenFriendDrank(today, false);
+
+        GeneralException e = assertThrows(GeneralException.class, () -> service.sendCheer(ME, FRIEND, request(yesterday)));
+
+        assertEquals(CheerErrorStatus.INVALID_TARGET_DATE, e.getCode());
+        verify(cheerRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void 친구의_어제와_오늘_기록을_한_번에_조회한다() {
+        givenFriendAndTemplate();
+        givenFriendDrank(today, true);
+        givenSaveAssignsId(900L);
+
+        service.sendCheer(ME, FRIEND, request(today));
+
+        verify(friendDrinkRecordRepository).findRecords(List.of(FRIEND), List.of(yesterday, today));
+    }
+
     // ---------------------------------------------------------------- 중복 / 동시성
 
     @Test
@@ -377,14 +419,16 @@ class CheerCommandServiceImplTest {
                 .thenReturn(Optional.of(template));
     }
 
-    // 날짜별로 친구의 음주 기록을 준비한다. (이틀 연속 시나리오에서 날짜마다 따로 호출)
+    // 친구의 음주 기록을 한 건 추가한다. 조회 시점에 쌓인 기록 중 요청한 날짜에 해당하는 것만 돌려준다.
+    // (같은 테스트 안에서 기록을 추가하면 이후 조회부터 반영된다)
     private void givenFriendDrank(LocalDate date, boolean isDrink) {
-        when(friendDrinkRecordRepository.findRecords(anyCollection(), argThatContains(date)))
-                .thenReturn(List.of(record(date, isDrink)));
-    }
-
-    private java.util.Collection<LocalDate> argThatContains(LocalDate date) {
-        return org.mockito.ArgumentMatchers.argThat(dates -> dates != null && dates.contains(date));
+        if (friendRecords.isEmpty()) {
+            when(friendDrinkRecordRepository.findRecords(anyCollection(), anyCollection())).thenAnswer(inv -> {
+                java.util.Collection<LocalDate> dates = inv.getArgument(1);
+                return friendRecords.stream().filter(r -> dates.contains(r.getDrinkDate())).toList();
+            });
+        }
+        friendRecords.add(record(date, isDrink));
     }
 
     private void givenSaveAssignsId(Long id) {
