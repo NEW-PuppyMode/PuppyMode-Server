@@ -48,31 +48,25 @@ public class CheerTemplateInitializer implements ApplicationRunner {
         // 던지면 기동이 실패해 배포 환경이 재시작하면서 다시 시도된다.
     }
 
+    // 기획 확정안 (#238): 분류별 5개. 운영 DB는 이 시드로 바뀌지 않으므로 PR에 첨부한 SQL로 따로 반영한다.
     List<CheerTemplate> buildSeeds() {
         List<CheerTemplate> seeds = new ArrayList<>();
         addAll(seeds, CheerCategory.PRANK,
                 "이정도면 알콜 중독이야",
                 "매일 마시면 그거는 병이야",
-                "간이 남아 도니?",
-                "너 이러다 진짜.. 여기까지 할게.",
-                "병원 가서 검사 좀 받아라",
-                "너 얼굴 완전 술톤이야..",
-                "에휴..뭐하냐",
-                "자꾸 핑계대지마!"
-        );
+                "간이 남아나겠나 진짜",
+                "병원 가서 검사 한번 받아봐",
+                "너 이러다 진짜 큰일난다");
         addAll(seeds, CheerCategory.COMFORT,
                 "그래 마실 수도 있지",
                 "너무 자책하지마",
                 "다 이유가 있겠지",
                 "힘든 일 있었구나",
-                "괜찮아!",
-                "다 잘될거야 걱정하지마 ~~",
                 "마시고 풀렸으면 됐어");
         addAll(seeds, CheerCategory.CHEER,
                 "그럴 수도 있어 다음이 중요해",
                 "실수는 있을 수 있지 화이팅",
                 "다음엔 꼭 참아보자!",
-                "우리 그래도 좀 줄여보자!! 넌 할 수 있어!",
                 "마신 건 마신거고 다음이 중요해",
                 "완벽할 순 없지 다시 해보자");
         return seeds;
