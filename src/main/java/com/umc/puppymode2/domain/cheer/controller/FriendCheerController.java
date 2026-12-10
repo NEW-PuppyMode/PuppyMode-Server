@@ -28,7 +28,8 @@ public class FriendCheerController {
     @PostMapping("/{userId}/cheers")
     @Operation(summary = "응원 보내기 API",
             description = "친구에게 응원을 보냅니다. targetDate는 친구 목록의 cheer.targetDate 값을 그대로 전달하며, " +
-                    "어제 또는 오늘이면서 친구가 그 날 실제로 마신 날짜여야 합니다. " +
+                    "친구의 대표 기록 날짜(오늘 기록이 있으면 오늘, 없으면 어제)이면서 친구가 그 날 실제로 마신 날짜여야 합니다. " +
+                    "예를 들어 친구가 어제 마셨더라도 오늘 미음주 기록을 남겼다면 어제 날짜로는 보낼 수 없습니다(CHEER4001). " +
                     "같은 (보낸 사람, 받는 사람, 날짜)에는 한 번만 보낼 수 있습니다.")
     public ResponseEntity<ApiResponse<CheerSendResponseDTO>> sendCheer(
             @Parameter(description = "응원을 받을 친구의 userId", example = "12")

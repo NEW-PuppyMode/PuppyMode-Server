@@ -12,6 +12,7 @@ import com.umc.puppymode2.domain.cheer.repository.CheerRepository;
 import com.umc.puppymode2.domain.cheer.repository.CheerTemplateRepository;
 import com.umc.puppymode2.domain.friend.repository.FriendDrinkRecordProjection;
 import com.umc.puppymode2.domain.friend.repository.FriendDrinkRecordRepository;
+import com.umc.puppymode2.domain.friend.service.FriendStatusCalculator;
 import com.umc.puppymode2.domain.user.entity.enums.UserStatus;
 import com.umc.puppymode2.domain.user.repository.UserRepository;
 import com.umc.puppymode2.global.exception.GeneralException;
@@ -25,7 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -37,6 +41,7 @@ public class CheerCommandServiceImpl implements CheerCommandService {
     private final FriendDrinkRecordRepository friendDrinkRecordRepository;
     private final UserRepository userRepository;
     private final CheerTimePolicy timePolicy;
+    private final FriendStatusCalculator friendStatusCalculator;
     private final CheerConverter converter;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -68,9 +73,11 @@ public class CheerCommandServiceImpl implements CheerCommandService {
         CheerTemplate template = cheerTemplateRepository.findByCheerTemplateIdAndActiveTrue(request.getTemplateId())
                 .orElseThrow(() -> new GeneralException(CheerErrorStatus.TEMPLATE_NOT_FOUND));
 
-        // 3. 응원 대상 날짜는 어제 또는 오늘(KST)이고, 그 날짜에 친구가 실제로 마셨어야 한다.
-        //    클라이언트가 보낸 targetDate를 믿지 않고 서버가 다시 검증한다.
-        if (!timePolicy.isCheerableDate(todayKst, targetDate) || !friendDrankOn(friendUserId, targetDate)) {
+        // 3. 응원 대상 날짜는 친구의 대표 기록 날짜(오늘 기록이 있으면 오늘, 없으면 어제)이고, 그 날 실제로 마셨어야 한다.
+        //    클라이언트가 보낸 targetDate를 믿지 않고, 친구 목록과 같은 계산(FriendStatusCalculator)으로 서버가 다시 검증한다.
+        //    예: 어제 마시고 오늘 미음주 기록을 남겼다면 대표 기록이 오늘(미음주)이므로 어제 날짜 응원도 거부한다.
+        if (!timePolicy.isCheerableDate(todayKst, targetDate)
+                || !targetDate.equals(cheerTargetDateOf(friendUserId, todayKst))) {
             throw new GeneralException(CheerErrorStatus.INVALID_TARGET_DATE);
         }
 
@@ -102,11 +109,17 @@ public class CheerCommandServiceImpl implements CheerCommandService {
         cheerRepository.markAllAsRead(myUserId, LocalDateTime.now(), UserStatus.NORMAL);
     }
 
-    // 친구가 해당 날짜에 실제로 마셨는지. is_drink = false 인 행은 마신 것이 아니며,
+    // 친구의 대표 기록 기준 응원 대상 날짜. 대표 기록이 미음주이거나 어제·오늘 기록이 없으면 null.
+    // 이미 보낸 날짜인지는 아래 중복 확인(409)에서 따로 걸러내므로 여기서는 보낸 날짜를 비워서 계산한다.
     // DrinkHistory에 (user_id, drink_date) 유니크가 없어 같은 날 행이 여러 개일 수 있으므로 하나라도 true면 마신 것으로 본다.
-    private boolean friendDrankOn(Long friendUserId, LocalDate date) {
+    private LocalDate cheerTargetDateOf(Long friendUserId, LocalDate todayKst) {
         List<FriendDrinkRecordProjection> records =
-                friendDrinkRecordRepository.findRecords(List.of(friendUserId), List.of(date));
-        return records.stream().anyMatch(record -> Boolean.TRUE.equals(record.getIsDrink()));
+                friendDrinkRecordRepository.findRecords(List.of(friendUserId), List.of(todayKst.minusDays(1), todayKst));
+
+        Map<LocalDate, Boolean> drinkByDate = new HashMap<>();
+        for (FriendDrinkRecordProjection record : records) {
+            drinkByDate.merge(record.getDrinkDate(), Boolean.TRUE.equals(record.getIsDrink()), Boolean::logicalOr);
+        }
+        return friendStatusCalculator.calculate(todayKst, drinkByDate, Set.of()).cheerTargetDate();
     }
 }

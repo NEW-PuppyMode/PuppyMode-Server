@@ -39,7 +39,23 @@ public class FriendController {
     // 2. 내 친구 목록
     @GetMapping
     @Operation(summary = "내 친구 목록 API",
-            description = "내 친구를 가나다순(username)으로 반환합니다. 친구의 음주 문구 상태(drinkStatus)와 응원 버튼 상태(cheer)를 함께 내려줍니다.")
+            description = """
+                    내 친구를 가나다순(username)으로 반환합니다. 친구의 음주 문구 상태(drinkStatus)와 응원 버튼 상태(cheer)를 함께 내려줍니다.
+
+                    한 줄에는 **대표 기록** 하나만 표기합니다. 대표 기록은 가장 최근 날짜 기록으로, 오늘 기록이 있으면 오늘, 없으면 어제입니다.
+
+                    | 오늘 기록 | 어제 기록 | drinkStatus | 문구 | cheer.state |
+                    |---|---|---|---|---|
+                    | 마심 | 상관없음 | `DRANK_TODAY` | 오늘 한 잔 했어요 | `ACTIVE` / `SENT` (오늘 기록 기준) |
+                    | 안 마심 | 상관없음 | `NOT_DRANK` | 오늘은 술을 안 마셨어요 | `DISABLED` |
+                    | 없음 | 마심 | `DRANK_YESTERDAY` | 어제 한 잔 했어요 | `ACTIVE` / `SENT` (어제 기록 기준) |
+                    | 없음 | 안 마심 | `NOT_DRANK_YESTERDAY` | 어제는 술을 안 마셨어요 | `DISABLED` |
+                    | 없음 | 없음 | `NONE` | 최근 기록이 없어요 | `DISABLED` |
+
+                    - `cheer.state`: `ACTIVE` 응원하기, `SENT` 응원 보냄, `DISABLED` 버튼 없음
+                    - `cheer.targetDate`: `ACTIVE`일 때만 대표 기록 날짜, 그 외에는 null. 응원 보내기 API에 그대로 전달합니다.
+                    - 어제 기록에 응원한 뒤 친구가 오늘 음주 기록을 남기면 대표 기록이 오늘로 바뀌어 다시 `ACTIVE`가 됩니다. (기록 1건당 1회)
+                    """)
     public ResponseEntity<ApiResponse<FriendListResponseDTO>> getFriends() {
         Long userId = userContext.getCurrentUserId();
         FriendListResponseDTO response = queryService.getFriends(userId);
