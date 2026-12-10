@@ -4,6 +4,7 @@ import com.umc.puppymode2.domain.advice.entity.Advice;
 import com.umc.puppymode2.domain.common.BaseEntity;
 import com.umc.puppymode2.domain.drinkhistory.entity.DrinkHistory;
 import com.umc.puppymode2.domain.puppy.entity.Puppy;
+import com.umc.puppymode2.domain.terms.entity.TermsAgreement;
 import com.umc.puppymode2.domain.user.auth.enums.Provider;
 import com.umc.puppymode2.domain.user.entity.enums.UserStatus;
 import jakarta.persistence.*;
@@ -58,6 +59,9 @@ public class User extends BaseEntity {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DrinkHistory> drinkHistories = new ArrayList<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<TermsAgreement> termsAgreements = new ArrayList<>();
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Advice> advices = new ArrayList<>();

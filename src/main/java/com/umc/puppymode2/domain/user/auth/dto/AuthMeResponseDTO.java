@@ -33,6 +33,12 @@ public record AuthMeResponseDTO(
                 description = "튜토리얼 진행 여부",
                 example = "false"
         )
-        boolean tutorialShown
+        boolean tutorialShown,
+
+        @Schema(
+                description = "현재 버전 약관 동의 여부 (false면 신규 가입 동의 화면 또는 기존 회원 약관 팝업 노출)",
+                example = "false"
+        )
+        boolean termsAgreed
 ) {
 }
