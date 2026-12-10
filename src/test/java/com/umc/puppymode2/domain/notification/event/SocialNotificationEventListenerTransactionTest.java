@@ -4,6 +4,7 @@ import com.umc.puppymode2.domain.friend.event.FriendRequestReceivedEvent;
 import com.umc.puppymode2.domain.notification.entity.FcmToken;
 import com.umc.puppymode2.domain.notification.repository.FcmTokenRepository;
 import com.umc.puppymode2.domain.notification.service.FcmSender;
+import com.umc.puppymode2.domain.puppy.repository.PuppyRepository;
 import com.umc.puppymode2.domain.user.auth.enums.Provider;
 import com.umc.puppymode2.domain.user.entity.User;
 import com.umc.puppymode2.domain.user.entity.enums.UserStatus;
@@ -152,10 +153,17 @@ class SocialNotificationEventListenerTransactionTest {
         }
 
         @Bean
+        PuppyRepository puppyRepository() {
+            return mock(PuppyRepository.class);
+        }
+
+        @Bean
         SocialNotificationEventListener socialNotificationEventListener(UserRepository userRepository,
+                                                                        PuppyRepository puppyRepository,
                                                                         FcmTokenRepository fcmTokenRepository,
                                                                         FcmSender fcmSender) {
-            return new SocialNotificationEventListener(userRepository, fcmTokenRepository, fcmSender);
+            return new SocialNotificationEventListener(
+                    userRepository, puppyRepository, fcmTokenRepository, fcmSender, new SocialPushMessageFactory());
         }
     }
 }
