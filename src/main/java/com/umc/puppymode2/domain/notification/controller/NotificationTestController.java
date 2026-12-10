@@ -31,7 +31,7 @@ public class NotificationTestController {
 
         List<DrinkReminderTarget> targets = fcmTokenRepository.findByUserUserId(userId)
                 .stream()
-                .map(token -> new DrinkReminderTarget(token.getFcmToken(), token.getUser().getUsername()))
+                .map(token -> new DrinkReminderTarget(token.getFcmToken(), token.getUser().getUsername(), userId))
                 .toList();
 
         fcmSender.sendPersonalized(targets);

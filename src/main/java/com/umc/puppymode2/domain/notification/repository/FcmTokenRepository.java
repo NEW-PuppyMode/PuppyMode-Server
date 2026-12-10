@@ -25,7 +25,7 @@ public interface FcmTokenRepository extends JpaRepository<FcmToken, Long> {
     void deleteAllByUserUserId(@Param("userId") Long userId);
 
     @Query("""
-        SELECT new com.umc.puppymode2.domain.notification.dto.DrinkReminderTarget(ft.fcmToken, u.username)
+        SELECT new com.umc.puppymode2.domain.notification.dto.DrinkReminderTarget(ft.fcmToken, u.username, u.userId)
         FROM FcmToken ft
         JOIN ft.user u
         WHERE u.receiveNotifications = true

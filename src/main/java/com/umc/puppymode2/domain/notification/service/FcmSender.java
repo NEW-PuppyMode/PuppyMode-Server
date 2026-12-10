@@ -148,8 +148,8 @@ public class FcmSender {
                 FirebaseMessagingException ex = responses.get(i).getException();
                 MessagingErrorCode code = ex.getMessagingErrorCode();
 
-                log.warn("[FCM] 토큰 전송 실패 - user: {}, errorCode: {}, message: {}",
-                        maskUsername(targets.get(i).username()), code, ex.getMessage());
+                log.warn("[FCM] 토큰 전송 실패 - userId: {}, user: {}, errorCode: {}, message: {}",
+                        targets.get(i).userId(), maskUsername(targets.get(i).username()), code, ex.getMessage());
 
                 if (code == MessagingErrorCode.UNREGISTERED
                         || code == MessagingErrorCode.INVALID_ARGUMENT) {
