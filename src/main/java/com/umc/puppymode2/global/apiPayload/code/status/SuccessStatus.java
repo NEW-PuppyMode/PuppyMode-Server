@@ -53,6 +53,9 @@ public enum SuccessStatus implements BaseCode {
 
     // 튜토리얼
     TUTORIAL_START_SUCCESS(HttpStatus.OK, "TUTORIAL200", "튜토리얼 진행 상태 등록 성공"),
+
+    // 약관
+    TERMS_AGREE_SUCCESS(HttpStatus.OK, "TERMS200", "약관 동의 성공"),
     ;
 
 

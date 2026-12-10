@@ -4,6 +4,8 @@ import com.umc.puppymode2.domain.goal.repository.UserGoalHistoryRepository;
 import com.umc.puppymode2.domain.notification.repository.FcmTokenRepository;
 import com.umc.puppymode2.domain.onboarding.progress.OnboardingProgressService;
 import com.umc.puppymode2.domain.puppy.repository.PuppyRepository;
+import com.umc.puppymode2.domain.terms.TermsPolicy;
+import com.umc.puppymode2.domain.terms.repository.TermsAgreementRepository;
 import com.umc.puppymode2.domain.user.auth.dto.AuthMeResponseDTO;
 import com.umc.puppymode2.domain.user.entity.User;
 import com.umc.puppymode2.domain.user.repository.SocialAuthRepository;
@@ -44,6 +46,7 @@ class UserAuthServiceImplGetAuthMeTest {
     @Mock private OnboardingProgressService onboardingProgressService;
     @Mock private UserGoalHistoryRepository userGoalHistoryRepository;
     @Mock private FcmTokenRepository fcmTokenRepository;
+    @Mock private TermsAgreementRepository termsAgreementRepository;
 
     @InjectMocks
     private UserAuthServiceImpl userAuthService;
@@ -58,6 +61,8 @@ class UserAuthServiceImplGetAuthMeTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(puppyRepository.existsByUser_UserId(USER_ID)).thenReturn(true);
         when(onboardingProgressService.isOnboardingCompleted(user)).thenReturn(false);
+        when(termsAgreementRepository.existsByUser_UserIdAndTermsVersion(USER_ID, TermsPolicy.CURRENT_VERSION))
+                .thenReturn(true);
 
         // when
         AuthMeResponseDTO response = userAuthService.getAuthMe(USER_ID);
@@ -68,6 +73,24 @@ class UserAuthServiceImplGetAuthMeTest {
         assertTrue(response.isPuppyTestCompleted());
         assertFalse(response.onboardingCompleted());
         assertTrue(response.tutorialShown());
+        assertTrue(response.termsAgreed());
+    }
+
+    @Test
+    @DisplayName("getAuthMe - 현재 버전 약관에 동의하지 않았으면 termsAgreed=false")
+    void getAuthMe_현재버전_미동의면_termsAgreed_false() {
+        // given
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn(USER_ID);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(termsAgreementRepository.existsByUser_UserIdAndTermsVersion(USER_ID, TermsPolicy.CURRENT_VERSION))
+                .thenReturn(false);
+
+        // when
+        AuthMeResponseDTO response = userAuthService.getAuthMe(USER_ID);
+
+        // then
+        assertFalse(response.termsAgreed());
     }
 
     @Test

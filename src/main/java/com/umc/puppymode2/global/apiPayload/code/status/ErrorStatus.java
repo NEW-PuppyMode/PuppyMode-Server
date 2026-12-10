@@ -33,6 +33,9 @@ public enum ErrorStatus implements BaseErrorCode {
     // Goal
     GOAL_REWARD_MONTH_NOT_ENDED(HttpStatus.BAD_REQUEST, "GOAL4001", "아직 끝나지 않은 달은 보상을 받을 수 없습니다."),
 
+    // Terms
+    REQUIRED_TERMS_NOT_AGREED(HttpStatus.BAD_REQUEST, "TERMS4001", "필수 약관에 모두 동의해주세요"),
+
     // Puppy 관련 에러
     PUPPY_LEVEL_NOT_FOUND(HttpStatus.NOT_FOUND, "PUPPY4041", "해당 강아지 레벨 정보가 존재하지 않습니다."),
     PUPPY_NOT_FOUND(HttpStatus.NOT_FOUND, "PUPPY4042", "해당 유저의 강아지 정보가 존재하지 않습니다."),

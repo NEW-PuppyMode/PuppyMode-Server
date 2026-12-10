@@ -4,6 +4,8 @@ import com.umc.puppymode2.domain.goal.repository.UserGoalHistoryRepository;
 import com.umc.puppymode2.domain.notification.repository.FcmTokenRepository;
 import com.umc.puppymode2.domain.onboarding.progress.OnboardingProgressService;
 import com.umc.puppymode2.domain.puppy.repository.PuppyRepository;
+import com.umc.puppymode2.domain.terms.TermsPolicy;
+import com.umc.puppymode2.domain.terms.repository.TermsAgreementRepository;
 import com.umc.puppymode2.domain.user.auth.dto.AuthMeResponseDTO;
 import com.umc.puppymode2.domain.user.auth.dto.LoginResponseDTO;
 import com.umc.puppymode2.domain.user.auth.dto.UserAuthInfoDTO;
@@ -45,6 +47,7 @@ public class UserAuthServiceImpl implements UserAuthService {
     private final OnboardingProgressService onboardingProgressService;
     private final UserGoalHistoryRepository userGoalHistoryRepository;
     private final FcmTokenRepository fcmTokenRepository;
+    private final TermsAgreementRepository termsAgreementRepository;
 
     @Transactional
     @Override
@@ -216,12 +219,13 @@ public class UserAuthServiceImpl implements UserAuthService {
     }
 
     /**
-     * 사용자의 온보딩/튜토리얼 진행 상태를 조회합니다.
+     * 사용자의 온보딩/튜토리얼/약관 동의 상태를 조회합니다.
      * - userId: 사용자 고유 ID (분석 도구 식별용, 문자열)
      * - isOnboarded / isPuppyTestCompleted: puppy 존재 여부 (강아지 유형 검사 완료 여부)
      *   ※ isOnboarded는 구버전 클라이언트 호환을 위해 유지, 값은 isPuppyTestCompleted와 동일
      * - onboardingCompleted: 강아지이름 + 내이름 + 최초 목표설정 3단계 완료 여부
      * - tutorialShown: 튜토리얼 노출 여부
+     * - termsAgreed: 현재 버전 약관 동의 여부
      *
      * @param userId 사용자 ID
      * @return 사용자 상태 조회 응답 DTO
@@ -234,13 +238,15 @@ public class UserAuthServiceImpl implements UserAuthService {
 
         boolean isPuppyTestCompleted = puppyRepository.existsByUser_UserId(user.getUserId());
         boolean onboardingCompleted = onboardingProgressService.isOnboardingCompleted(user);
+        boolean termsAgreed = termsAgreementRepository.existsByUser_UserIdAndTermsVersion(user.getUserId(), TermsPolicy.CURRENT_VERSION);
 
         return new AuthMeResponseDTO(
                 String.valueOf(user.getUserId()),   // userId (분석 도구 식별용)
                 isPuppyTestCompleted,   // isOnboarded (구버전 호환, 값 동일)
                 isPuppyTestCompleted,   // isPuppyTestCompleted
                 onboardingCompleted,
-                user.isTutorialShown()
+                user.isTutorialShown(),
+                termsAgreed
         );
     }
 }
