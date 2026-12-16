@@ -514,6 +514,32 @@ class DrinkReportServiceImplTest {
     }
 
     @Test
+    void 과거월에_기록이_0건이면_목표가_0이어도_달성확률_0이고_FAILED이다() {
+        UserGoalHistory goalHistory = mock(UserGoalHistory.class);
+        when(goalHistory.getMonthlyGoalCount()).thenReturn(0);
+
+        stubDrinkReportBasics(Optional.of(goalHistory), 0L, 0L);
+
+        drinkReportService.drinkReport(userId, targetMonth);
+
+        verify(drinkReportConverter).toDto(
+                eq(0), eq(0L), eq(0L), eq(0), eq(0), eq(GoalStatus.FAILED));
+    }
+
+    @Test
+    void 과거월에_기록이_0건이면_목표가_1_이상이어도_달성확률_0이고_FAILED이다() {
+        UserGoalHistory goalHistory = mock(UserGoalHistory.class);
+        when(goalHistory.getMonthlyGoalCount()).thenReturn(5);
+
+        stubDrinkReportBasics(Optional.of(goalHistory), 0L, 0L);
+
+        drinkReportService.drinkReport(userId, targetMonth);
+
+        verify(drinkReportConverter).toDto(
+                eq(5), eq(0L), eq(0L), eq(0), eq(0), eq(GoalStatus.FAILED));
+    }
+
+    @Test
     void 이번달_목표가_0이고_마시지_않았으면_달성확률_100이다() {
         targetMonth = YearMonth.of(2025, 8);
         LocalDate fixedToday = LocalDate.of(2025, 8, 20);

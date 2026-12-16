@@ -106,12 +106,22 @@ public class DrinkReportServiceImpl implements DrinkReportService {
         int currentDay = resolveCurrentDay(targetMonth);
         int daysInMonth = targetMonth.lengthOfMonth();
 
+        GoalStatus goalStatus = resolveGoalStatus(
+                targetMonth,
+                goalOpt.orElse(null),
+                drinkDays,
+                drinkRecordCount
+        );
+
         /**
          * 목표 달성 확률(%)
          * 현재 월은 베이지안(Gamma-Poisson) 기반으로 계산하며,
          * 과거 월은 목표 달성 여부에 따라 0 또는 100을 반환한다.
+         *
+         * 미달성(FAILED)이 확정된 달은 항상 0이다. 확률 계산은 음주 횟수만 보므로
+         * 기록이 0건인 과거 월을 "한 번도 안 마신 달"로 보고 100을 반환해 goalStatus와 어긋난다. (#242)
          */
-        int achievementRate = (int) Math.round(
+        int achievementRate = goalStatus == GoalStatus.FAILED ? 0 : (int) Math.round(
                 calculateGoalSuccessProbability(
                         goal,
                         drinkDays,
@@ -126,13 +136,6 @@ public class DrinkReportServiceImpl implements DrinkReportService {
                         startDateTime,
                         endDateTime
                 );
-
-        GoalStatus goalStatus = resolveGoalStatus(
-                targetMonth,
-                goalOpt.orElse(null),
-                drinkDays,
-                drinkRecordCount
-        );
 
         DrinkReportResponseDTO result = drinkReportConverter.toDto(
                 goal,
