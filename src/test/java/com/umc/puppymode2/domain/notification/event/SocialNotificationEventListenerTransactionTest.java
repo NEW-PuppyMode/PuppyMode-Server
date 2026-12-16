@@ -89,7 +89,7 @@ class SocialNotificationEventListenerTransactionTest {
 
         commit();
 
-        verify(fcmSender, times(1)).sendToTokens(eq(List.of("token-1")), anyString(), anyString(), eq("friend_request"));
+        verify(fcmSender, times(1)).sendToTokens(eq(List.of("token-1")), anyString(), anyString(), eq(SocialPushType.FRIEND_REQUEST.toData(REQUESTER)));
     }
 
     @Test

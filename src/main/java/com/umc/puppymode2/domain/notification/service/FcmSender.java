@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Component
@@ -87,8 +88,10 @@ public class FcmSender {
     /**
      * 한 유저의 여러 기기(토큰)에 동일한 내용을 전송
      * 친구요청/응원 등 단건 이벤트성 알림에 사용
+     *
+     * @param data 앱이 알림을 눌렀을 때 쓰는 값 (화면 이동 등)
      */
-    public FcmSendResult sendToTokens(List<String> tokens, String title, String body, String landing) {
+    public FcmSendResult sendToTokens(List<String> tokens, String title, String body, Map<String, String> data) {
         if (tokens.isEmpty()) return new FcmSendResult(0, 0);
 
         List<Message> messages = tokens.stream()
@@ -98,7 +101,7 @@ public class FcmSender {
                                 .setTitle(title)
                                 .setBody(body)
                                 .build())
-                        .putData("landing", landing)
+                        .putAllData(data)
                         .setAndroidConfig(AndroidConfig.builder()
                                 .setPriority(AndroidConfig.Priority.HIGH)
                                 .build())

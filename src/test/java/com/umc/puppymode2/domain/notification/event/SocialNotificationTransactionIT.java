@@ -108,7 +108,7 @@ class SocialNotificationTransactionIT {
         friendCommandService.sendFriendRequest(requesterId, "1234");
 
         verify(fcmSender, timeout(5000)).sendToTokens(
-                eq(List.of("token-1")), anyString(), anyString(), eq("friend_request"));
+                eq(List.of("token-1")), anyString(), anyString(), eq(SocialPushType.FRIEND_REQUEST.toData(requesterId)));
     }
 
     @Test
