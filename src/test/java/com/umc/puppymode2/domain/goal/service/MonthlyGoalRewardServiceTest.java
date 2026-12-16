@@ -189,6 +189,32 @@ class MonthlyGoalRewardServiceTest {
         verify(userGoalHistoryRepository, never()).findForUpdate(any(), any());
     }
 
+    @Test
+    @DisplayName("목표가 0이어도 20일 이상 기록하고 한 번도 마시지 않았으면 지급한다")
+    void 목표_0_달성시_지급한다() {
+        // given
+        UserGoalHistory goal = mock(UserGoalHistory.class);
+        when(goal.isRewarded()).thenReturn(false);
+        when(goal.getMonthlyGoalCount()).thenReturn(0);
+        when(userGoalHistoryRepository.findForUpdate(userId, pastMonth.atDay(1)))
+                .thenReturn(Optional.of(goal));
+
+        stubStat(20L, 0L);
+
+        Puppy puppy = mock(Puppy.class);
+        when(puppy.getPuppyExp()).thenReturn(200);
+        when(puppyRepository.findByUser_UserId(userId)).thenReturn(Optional.of(puppy));
+        when(puppyLevelCalculator.calculate(anyInt()))
+                .thenReturn(new PuppyLevelCalculator.LevelProgress(8, 55));
+
+        // when
+        MonthlyGoalRewardResponseDTO result = monthlyGoalRewardService.grantReward(userId, pastMonth);
+
+        // then
+        assertThat(result.isRewarded()).isTrue();
+        verify(goal).markRewarded(200, 300);
+    }
+
     private void stubStat(long recordDays, long drinkCount) {
         UserDrinkCountProjection stat = mock(UserDrinkCountProjection.class);
         when(stat.getRecordDays()).thenReturn(recordDays);

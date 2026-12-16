@@ -214,4 +214,62 @@ class UserGoalHistoryQueryServiceImplTest {
 
         assertTrue(result.getIsGoalExceeded());
     }
+
+    @Test
+    void 목표가_0이고_마시지_않았으면_goalExceeded_false() {
+
+        LocalDate goalMonth = LocalDate.now(TimeConstants.KST).withDayOfMonth(1);
+
+        UserGoalHistory goal = UserGoalHistory.builder()
+                .userId(userId)
+                .goalMonth(goalMonth)
+                .monthlyGoalCount(0)
+                .build();
+
+        when(repository.findByUserIdAndGoalMonth(userId, goalMonth))
+                .thenReturn(Optional.of(goal));
+        when(repository.findTopByUserIdOrderByGoalMonthDesc(userId))
+                .thenReturn(Optional.of(goal));
+
+        when(drinkHistoryRepository
+                .countByUserUserIdAndIsDrinkTrueAndDrinkDateBetween(any(), any(), any()))
+                .thenReturn(0L);
+
+        when(converter.toDto(goal, 0L, goal))
+                .thenCallRealMethod();
+
+        var result = service.getLatestGoal(userId);
+
+        assertEquals(0, result.getMonthlyGoalCount());
+        assertFalse(result.getIsGoalExceeded());
+    }
+
+    @Test
+    void 목표가_0이고_한_번이라도_마셨으면_goalExceeded_true() {
+
+        LocalDate goalMonth = LocalDate.now(TimeConstants.KST).withDayOfMonth(1);
+
+        UserGoalHistory goal = UserGoalHistory.builder()
+                .userId(userId)
+                .goalMonth(goalMonth)
+                .monthlyGoalCount(0)
+                .build();
+
+        when(repository.findByUserIdAndGoalMonth(userId, goalMonth))
+                .thenReturn(Optional.of(goal));
+        when(repository.findTopByUserIdOrderByGoalMonthDesc(userId))
+                .thenReturn(Optional.of(goal));
+
+        when(drinkHistoryRepository
+                .countByUserUserIdAndIsDrinkTrueAndDrinkDateBetween(any(), any(), any()))
+                .thenReturn(1L);
+
+        when(converter.toDto(goal, 1L, goal))
+                .thenCallRealMethod();
+
+        var result = service.getLatestGoal(userId);
+
+        assertEquals(0, result.getMonthlyGoalCount());
+        assertTrue(result.getIsGoalExceeded());
+    }
 }

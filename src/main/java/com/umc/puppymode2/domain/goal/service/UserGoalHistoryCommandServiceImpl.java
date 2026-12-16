@@ -43,8 +43,9 @@ public class UserGoalHistoryCommandServiceImpl implements UserGoalHistoryCommand
                     throw new IllegalArgumentException("새로운 목표 설정 시 goal 값은 필수입니다.");
                 }
 
-                if (dto.getGoal() <= 0 || dto.getGoal() > maxGoal) {
-                    throw new IllegalArgumentException("목표는 1 이상 " + maxGoal + " 이하여야 합니다.");
+                // 0은 "한 번도 마시지 않기" 목표로 허용한다 (#242)
+                if (dto.getGoal() < 0 || dto.getGoal() > maxGoal) {
+                    throw new IllegalArgumentException("목표는 0 이상 " + maxGoal + " 이하여야 합니다.");
                 }
 
                 if (repository.existsByUserIdAndGoalMonth(userId, goalMonth)) {
