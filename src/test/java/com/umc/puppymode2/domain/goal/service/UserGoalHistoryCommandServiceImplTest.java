@@ -70,9 +70,31 @@ class UserGoalHistoryCommandServiceImplTest {
     }
 
     @Test
-    void 목표값이_0이면_예외() {
+    void 목표값이_0이어도_설정_성공() {
 
         GoalPostRequestDTO dto = new GoalPostRequestDTO(true, 0);
+
+        UserGoalHistory entity = UserGoalHistory.builder()
+                .userId(userId)
+                .monthlyGoalCount(0)
+                .build();
+
+        when(repository.existsByUserIdAndGoalMonth(anyLong(), any()))
+                .thenReturn(false);
+
+        when(converter.toEntity(eq(dto), eq(userId), any(LocalDate.class), any(LocalDateTime.class)))
+                .thenReturn(entity);
+
+        var result = service.postGoal(userId, dto);
+
+        assertTrue(result.isSuccess());
+        verify(repository).saveAndFlush(entity);
+    }
+
+    @Test
+    void 목표값이_음수면_예외() {
+
+        GoalPostRequestDTO dto = new GoalPostRequestDTO(true, -1);
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.postGoal(userId, dto));
@@ -159,5 +181,25 @@ class UserGoalHistoryCommandServiceImplTest {
                 goal.getMonthlyGoalCount() ==
                         Math.min(31, LocalDate.now(TimeConstants.KST).lengthOfMonth())
         ));
+    }
+
+    @Test
+    void 기존_목표가_0이면_0으로_유지된다() {
+
+        GoalPostRequestDTO dto = new GoalPostRequestDTO(false, null);
+
+        UserGoalHistory lastGoal = UserGoalHistory.builder()
+                .monthlyGoalCount(0)
+                .build();
+
+        when(repository.existsByUserIdAndGoalMonth(anyLong(), any()))
+                .thenReturn(false);
+
+        when(repository.findTopByUserIdOrderByGoalMonthDesc(userId))
+                .thenReturn(Optional.of(lastGoal));
+
+        service.postGoal(userId, dto);
+
+        verify(repository).saveAndFlush(argThat(goal -> goal.getMonthlyGoalCount() == 0));
     }
 }

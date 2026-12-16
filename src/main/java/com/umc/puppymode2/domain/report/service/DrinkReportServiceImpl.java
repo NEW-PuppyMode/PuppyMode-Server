@@ -174,6 +174,8 @@ public class DrinkReportServiceImpl implements DrinkReportService {
      *
      * probability = RegularizedIncompleteBeta(shape, budget + 1, p)
      *
+     * 목표가 0이면 계산식 대신, 한 번도 마시지 않았으면 1, 마셨으면 0을 반환한다.
+     *
      * @param goal 목표 음주 횟수
      * @param consumed 현재까지 음주 횟수
      * @param day 현재 날짜(며칠째)
@@ -187,8 +189,9 @@ public class DrinkReportServiceImpl implements DrinkReportService {
             int daysInMonth
     ) {
 
-        if (goal <= 0) {
-            return 0.0;
+        // 목표가 0이고 음주도 0회면 shape가 0이 되어 Beta 계산 결과가 NaN이 되므로 따로 처리한다. (#242)
+        if (goal == 0) {
+            return consumed == 0 ? 1.0 : 0.0;
         }
 
         long budget = goal - consumed;

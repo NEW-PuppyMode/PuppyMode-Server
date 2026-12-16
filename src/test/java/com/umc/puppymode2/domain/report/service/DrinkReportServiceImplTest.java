@@ -310,7 +310,7 @@ class DrinkReportServiceImplTest {
     }
 
     @Test
-    void 목표가_0이면_달성확률은_0이다() {
+    void 목표가_0이고_음주일이_있으면_달성확률은_0이다() {
         // given
         int goal = 0;
         long drinkDays = 3L;
@@ -494,6 +494,43 @@ class DrinkReportServiceImplTest {
         }
 
         assertThat(captureGoalStatus()).isEqualTo(GoalStatus.IN_PROGRESS);
+    }
+
+    // ---------------------------------------------------------------------
+    // 목표 0일 (#242)
+    // ---------------------------------------------------------------------
+
+    @Test
+    void 과거월_목표가_0이고_마시지_않았으면_달성확률_100이고_ACHIEVED이다() {
+        UserGoalHistory goalHistory = mock(UserGoalHistory.class);
+        when(goalHistory.getMonthlyGoalCount()).thenReturn(0);
+
+        stubDrinkReportBasics(Optional.of(goalHistory), 0L, 20L);
+
+        drinkReportService.drinkReport(userId, targetMonth);
+
+        verify(drinkReportConverter).toDto(
+                eq(0), eq(20L), eq(0L), eq(100), eq(0), eq(GoalStatus.ACHIEVED));
+    }
+
+    @Test
+    void 이번달_목표가_0이고_마시지_않았으면_달성확률_100이다() {
+        targetMonth = YearMonth.of(2025, 8);
+        LocalDate fixedToday = LocalDate.of(2025, 8, 20);
+
+        UserGoalHistory goalHistory = mock(UserGoalHistory.class);
+        when(goalHistory.getMonthlyGoalCount()).thenReturn(0);
+
+        stubDrinkReportBasics(Optional.of(goalHistory), 0L, 10L);
+
+        try (MockedStatic<LocalDate> mockedLocalDate = mockStatic(LocalDate.class, CALLS_REAL_METHODS)) {
+            mockedLocalDate.when(() -> LocalDate.now(TimeConstants.KST)).thenReturn(fixedToday);
+
+            drinkReportService.drinkReport(userId, targetMonth);
+        }
+
+        verify(drinkReportConverter).toDto(
+                eq(0), eq(10L), eq(0L), eq(100), eq(0), eq(GoalStatus.IN_PROGRESS));
     }
 
     /**

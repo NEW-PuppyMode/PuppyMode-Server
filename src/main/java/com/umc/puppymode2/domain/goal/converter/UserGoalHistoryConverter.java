@@ -44,8 +44,10 @@ public class UserGoalHistoryConverter {
 
         // 이번 달 목표가 있을 때만 목표/실적/초과 여부/설정 시각을 채운다.
         if (currentMonthGoal != null) {
+            // 목표 횟수에 도달하면 초과로 본다.
+            // 단, 목표가 0이면 마시지 않아도 초과가 되므로 1회부터 초과로 본다. (#242)
             boolean exceeded = monthlyActualCount != null
-                    && monthlyActualCount >= currentMonthGoal.getMonthlyGoalCount();
+                    && monthlyActualCount >= Math.max(currentMonthGoal.getMonthlyGoalCount(), 1);
 
             builder.monthlyGoalCount(currentMonthGoal.getMonthlyGoalCount())
                     .monthlyActualCount(monthlyActualCount)
