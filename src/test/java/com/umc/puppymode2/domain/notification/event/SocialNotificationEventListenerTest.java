@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -111,7 +112,7 @@ class SocialNotificationEventListenerTest {
 
         ArgumentCaptor<List<String>> tokensCaptor = ArgumentCaptor.forClass(List.class);
         ArgumentCaptor<String> titleCaptor = ArgumentCaptor.forClass(String.class);
-        verify(fcmSender).sendToTokens(tokensCaptor.capture(), titleCaptor.capture(), anyString(), anyString());
+        verify(fcmSender).sendToTokens(tokensCaptor.capture(), titleCaptor.capture(), anyString(), anyMap());
 
         assertEquals(List.of("token-1", "token-2"), tokensCaptor.getValue());
         assertTrue(titleCaptor.getValue().contains("쿠키"));
@@ -126,7 +127,7 @@ class SocialNotificationEventListenerTest {
 
         listener.onFriendRequestReceived(new FriendRequestReceivedEvent(RECEIVER, REQUESTER));
 
-        verify(fcmSender).sendToTokens(eq(List.of("token-1")), anyString(), anyString(), anyString());
+        verify(fcmSender).sendToTokens(eq(List.of("token-1")), anyString(), anyString(), anyMap());
     }
 
     @Test
@@ -144,7 +145,8 @@ class SocialNotificationEventListenerTest {
 
         // 강아지는 푸시를 받는 사람(요청자) 본인의 강아지다.
         verify(fcmSender).sendToTokens(
-                List.of("token-1"), "초롱에게 새 친구가 생겼어요", "쿠키님이 친구 신청을 수락했어요", "friend_list");
+                List.of("token-1"), "초롱에게 새 친구가 생겼어요", "쿠키님이 친구 신청을 수락했어요",
+                Map.of("landing", "friend_list", "type", "friend_accepted", "senderId", "20"));
         verify(puppyRepository, never()).findByUser_UserId(REQUESTER);
     }
 
@@ -160,7 +162,8 @@ class SocialNotificationEventListenerTest {
         listener.onFriendRequestAccepted(new FriendRequestAcceptedEvent(RECEIVER, REQUESTER));
 
         verify(fcmSender).sendToTokens(
-                List.of("token-1"), "새 친구가 생겼어요", "쿠키님이 친구 신청을 수락했어요", "friend_list");
+                List.of("token-1"), "새 친구가 생겼어요", "쿠키님이 친구 신청을 수락했어요",
+                Map.of("landing", "friend_list", "type", "friend_accepted", "senderId", "20"));
     }
 
     @Test
@@ -177,7 +180,8 @@ class SocialNotificationEventListenerTest {
 
         verify(messageFactory).friendRequest("쿠키", "보리");
         verify(fcmSender).sendToTokens(
-                List.of("token-1"), "쿠키님이 친구 신청을 보냈어요!", "눌러서 확인해보세요", "friend_request");
+                List.of("token-1"), "쿠키님이 친구 신청을 보냈어요!", "눌러서 확인해보세요",
+                Map.of("landing", "friend_list", "type", "friend_request", "senderId", "20"));
     }
 
     @Test
@@ -191,7 +195,8 @@ class SocialNotificationEventListenerTest {
         listener.onCheerReceived(new CheerReceivedEvent(RECEIVER, REQUESTER, CheerCategory.COMFORT, "그래 마실 수도 있지"));
 
         verify(fcmSender).sendToTokens(
-                List.of("token-1"), "♥️ 쿠키님이 위로를 건넸어요", "그래 마실 수도 있지", "cheers_received");
+                List.of("token-1"), "♥️ 쿠키님이 위로를 건넸어요", "그래 마실 수도 있지",
+                Map.of("landing", "cheers_received", "type", "cheer", "senderId", "20"));
     }
 
     @Test
@@ -205,7 +210,8 @@ class SocialNotificationEventListenerTest {
         listener.onCheerReceived(new CheerReceivedEvent(RECEIVER, REQUESTER, CheerCategory.PRANK, "이정도면 알콜 중독이야"));
 
         verify(fcmSender).sendToTokens(
-                List.of("token-1"), "♥️ 쿠키님이 한마디 남겼어요", "뭐라고 했는지 확인해 보세요", "cheers_received");
+                List.of("token-1"), "♥️ 쿠키님이 한마디 남겼어요", "뭐라고 했는지 확인해 보세요",
+                Map.of("landing", "cheers_received", "type", "cheer", "senderId", "20"));
     }
 
     @Test
