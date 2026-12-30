@@ -163,11 +163,13 @@ public class FriendCommandServiceImpl implements FriendCommandService {
     @Transactional
     @Override
     public void deleteFriend(Long myUserId, Long friendUserId) {
-        Friendship friendship = friendshipRepository
-                .findByUserLowIdAndUserHighId(Math.min(myUserId, friendUserId), Math.max(myUserId, friendUserId))
-                .orElseThrow(() -> new GeneralException(FriendErrorStatus.FRIENDSHIP_NOT_FOUND));
-
-        friendshipRepository.delete(friendship);
+        // 읽어서 지우지 않고 영향 행 수로 판단한다. 0이면 친구가 아니거나, 상대의 삭제·차단으로 이미 지워진 것이다.
+        // 엔티티를 읽은 뒤 delete(entity)로 지우면 동시에 지워진 경우 0행 삭제가 OptimisticLocking 예외(500)로 번진다.
+        int deletedFriendships = friendshipRepository.deleteByPair(
+                Math.min(myUserId, friendUserId), Math.max(myUserId, friendUserId));
+        if (deletedFriendships == 0) {
+            throw new GeneralException(FriendErrorStatus.FRIENDSHIP_NOT_FOUND);
+        }
 
         // 둘 사이(양방향)의 응원도 같은 트랜잭션에서 함께 지운다. 이미 만료됐지만 정리 배치가 아직 안 지운 행도 함께 지워진다.
         cheerRepository.deleteAllBetween(myUserId, friendUserId);
