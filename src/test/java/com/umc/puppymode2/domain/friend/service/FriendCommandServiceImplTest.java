@@ -460,18 +460,25 @@ class FriendCommandServiceImplTest {
 
     @Test
     void 친구를_삭제하면_친구_관계_행이_삭제된다() {
-        Friendship friendship = Friendship.of(ME, OTHER);
-        when(friendshipRepository.findByUserLowIdAndUserHighId(ME, OTHER)).thenReturn(Optional.of(friendship));
+        when(friendshipRepository.deleteByPair(ME, OTHER)).thenReturn(1);
 
         service.deleteFriend(ME, OTHER);
 
-        verify(friendshipRepository).delete(friendship);
+        verify(friendshipRepository).deleteByPair(ME, OTHER);
+    }
+
+    @Test
+    void 내_ID가_더_커도_작은_ID_큰_ID_순서로_정규화해서_삭제한다() {
+        when(friendshipRepository.deleteByPair(ME, OTHER)).thenReturn(1);
+
+        service.deleteFriend(OTHER, ME);
+
+        verify(friendshipRepository).deleteByPair(ME, OTHER);
     }
 
     @Test
     void 친구를_삭제하면_둘_사이의_응원도_함께_삭제된다() {
-        when(friendshipRepository.findByUserLowIdAndUserHighId(ME, OTHER))
-                .thenReturn(Optional.of(Friendship.of(ME, OTHER)));
+        when(friendshipRepository.deleteByPair(ME, OTHER)).thenReturn(1);
 
         service.deleteFriend(ME, OTHER);
 
@@ -480,7 +487,7 @@ class FriendCommandServiceImplTest {
 
     @Test
     void 친구가_아니라서_삭제에_실패하면_응원도_지우지_않는다() {
-        when(friendshipRepository.findByUserLowIdAndUserHighId(ME, OTHER)).thenReturn(Optional.empty());
+        when(friendshipRepository.deleteByPair(ME, OTHER)).thenReturn(0);
 
         assertThrows(GeneralException.class, () -> service.deleteFriend(ME, OTHER));
 
@@ -488,13 +495,12 @@ class FriendCommandServiceImplTest {
     }
 
     @Test
-    void 친구가_아닌_사용자를_삭제하면_404() {
-        when(friendshipRepository.findByUserLowIdAndUserHighId(ME, OTHER)).thenReturn(Optional.empty());
+    void 친구가_아니거나_이미_삭제된_사용자를_삭제하면_404() {
+        when(friendshipRepository.deleteByPair(ME, OTHER)).thenReturn(0);
 
         GeneralException e = assertThrows(GeneralException.class, () -> service.deleteFriend(ME, OTHER));
 
         assertEquals(FriendErrorStatus.FRIENDSHIP_NOT_FOUND, e.getCode());
-        verify(friendshipRepository, never()).delete(any());
     }
 
     // ---------------------------------------------------------------- 픽스처
